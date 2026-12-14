@@ -203,6 +203,16 @@ bool IsValidLiteralScalar(const char* str, std::size_t size, FlowType::value flo
     return false;
   }
 
+  // YAML 1.2 §8.1.1.1: WriteLiteralString does not emit an explicit indentation
+  // indicator, so leading spaces on the first non-empty line would be stripped.
+  std::size_t firstNonNewline = 0;
+  while (firstNonNewline < size && str[firstNonNewline] == '\n') {
+    ++firstNonNewline;
+  }
+  if (firstNonNewline < size && str[firstNonNewline] == ' ') {
+    return false;
+  }
+
   // TODO: check for non-printable characters?
   // A carriage return is a line break to the parser, so a block scalar cannot
   // carry one; leave those to the double-quoted form.
