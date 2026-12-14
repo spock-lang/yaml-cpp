@@ -190,10 +190,10 @@ bool IsValidPlainScalar(const char* str, std::size_t size, FlowType::value flowT
 }
 
 bool IsValidSingleQuotedScalar(const char* str, std::size_t size, bool escapeNonAscii) {
-  // TODO: check for non-printable characters?
   return std::none_of(str, str + size, [=](char ch) {
-    return (escapeNonAscii && (0x80 <= static_cast<unsigned char>(ch))) ||
-           (ch == '\n') || (ch == '\r');
+    const auto u = static_cast<unsigned char>(ch);
+    return (escapeNonAscii && (0x80 <= u)) ||
+           (u < 0x20 && u != '\t') || (u == 0x7F);
   });
 }
 
@@ -203,12 +203,12 @@ bool IsValidLiteralScalar(const char* str, std::size_t size, FlowType::value flo
     return false;
   }
 
-  // TODO: check for non-printable characters?
-  // A carriage return is a line break to the parser, so a block scalar cannot
-  // carry one; leave those to the double-quoted form.
+  // A carriage return or non-printable control character (YAML 1.2 §5.1)
+  // cannot be carried faithfully in a block scalar; leave those to double-quoted.
   return std::none_of(str, str + size, [=](char ch) {
-    return (escapeNonAscii && (0x80 <= static_cast<unsigned char>(ch))) ||
-           (ch == '\r');
+    const auto u = static_cast<unsigned char>(ch);
+    return (escapeNonAscii && (0x80 <= u)) ||
+           (u < 0x20 && u != '\t' && u != '\n') || (u == 0x7F);
   });
 }
 
